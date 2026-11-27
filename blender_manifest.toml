@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+
+id = "blender_skadis_peg_plugin"
+version = "1.0.0"
+name = "SKÅDIS Pegs"
+tagline = "Place printable SKÅDIS hook tabs on a selected face"
+maintainer = "jad3wang"
+type = "add-on"
+website = "https://github.com/jad3wang/blender_skadis_peg_plugin"
+tags = ["Modeling", "3D Printing"]
+blender_version_min = "5.3.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 jad3wang"]
