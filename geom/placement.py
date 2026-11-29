@@ -190,6 +190,36 @@ def _evenly_pick(ordered: Sequence[Point], count: int) -> List[Point]:
     return picks
 
 
+def polygon_centroid(polygon: Sequence[Point]) -> Point:
+    if not polygon:
+        return (0.0, 0.0)
+    return (
+        sum(p[0] for p in polygon) / len(polygon),
+        sum(p[1] for p in polygon) / len(polygon),
+    )
+
+
+def pick_nearest_to_center(
+    points: Sequence[Point],
+    count: int,
+    center: Point | None = None,
+) -> List[Point]:
+    """Keep the N holes closest to center (object/face centroid)."""
+    pts = list(points)
+    if count <= 0 or not pts:
+        return []
+    if center is None:
+        center = (
+            sum(p[0] for p in pts) / len(pts),
+            sum(p[1] for p in pts) / len(pts),
+        )
+    ordered = sorted(
+        pts,
+        key=lambda p: (p[0] - center[0]) ** 2 + (p[1] - center[1]) ** 2,
+    )
+    return ordered[:count]
+
+
 def apply_placement_filter(
     points: Sequence[Point],
     polygon: Sequence[Point],
@@ -198,15 +228,17 @@ def apply_placement_filter(
     max_pegs: int,
     pitch_mm: float = 40.0,
 ) -> List[Point]:
-    """Return placement points ordered clockwise from top-left.
+    """Return placement points.
 
-    OUTER / count limits always reserve outer corners first, then fill
-    remaining slots clockwise along the perimeter.
+    ALL / island limits prefer holes nearest the face center (better
+    real-world obscuration). OUTER / CORNERS still prioritize the perimeter.
     """
     mode = (mode or "ALL").upper()
     all_pts = list(points)
     if not all_pts:
         return []
+
+    center = polygon_centroid(polygon) if polygon else None
 
     if mode == "CORNERS":
         selected = pick_corner_points(all_pts, polygon)
@@ -251,20 +283,7 @@ def apply_placement_filter(
         selected = corners_ordered + extras
         return order_clockwise_from_top_left(selected)
 
-    # Full grid
+    # Full grid / per-island: prefer nearest-to-center for obscuration.
     if max_pegs <= 0:
         return order_clockwise_from_top_left(all_pts)
-
-    corners = pick_corner_points(all_pts, polygon)
-    corners_ordered = order_clockwise_from_top_left(corners)
-    if max_pegs <= len(corners_ordered):
-        return corners_ordered[:max_pegs]
-
-    corner_keys = {_key(c) for c in corners_ordered}
-    rest = [
-        p
-        for p in order_clockwise_from_top_left(all_pts)
-        if _key(p) not in corner_keys
-    ]
-    extras = _evenly_pick(rest, max_pegs - len(corners_ordered))
-    return order_clockwise_from_top_left(corners_ordered + extras)
+    return pick_nearest_to_center(all_pts, max_pegs, center)

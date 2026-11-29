@@ -111,27 +111,54 @@ class SKADISSystem(PegSystem):
 
     def draw_props(self, layout, props) -> None:
         col = layout.column(align=True)
+        col.label(text="Hole Source")
+        col.prop(props, "hole_source")
+        if props.hole_source == "BOARD_MESHES":
+            col.prop(props, "board_name_prefix")
+            col.prop(props, "board_plane_tol_mm")
+            row = col.row(align=True)
+            row.operator("skadis.preview_board_holes", icon="EMPTY_AXIS")
+            row.operator("skadis.refresh_board_cache", text="", icon="FILE_REFRESH")
+
+        col.separator()
         col.label(text="Placement")
         col.prop(props, "placement_mode")
         if props.placement_mode == "OUTER":
             col.prop(props, "outer_band_mm")
         col.prop(props, "max_pegs")
+        if props.placement_mode == "ISLANDS":
+            col.label(text="Max Pegs applies per circle/face", icon="INFO")
 
         col.separator()
         col.label(text="Grid")
-        col.prop(props, "pitch_mm")
-        col.prop(props, "use_staggered_grid")
-        if props.use_staggered_grid:
-            col.prop(props, "stagger_mm")
-        col.prop(props, "inset_margin_mm")
-        col.prop(props, "origin_offset_x_mm")
-        col.prop(props, "origin_offset_y_mm")
-        col.prop(props, "rotation_offset_deg")
+        if props.hole_source == "THEORETICAL":
+            col.prop(props, "pitch_mm")
+            col.prop(props, "use_staggered_grid")
+            if props.use_staggered_grid:
+                col.prop(props, "stagger_mm")
+            col.prop(props, "inset_margin_mm")
+            col.prop(props, "origin_offset_x_mm")
+            col.prop(props, "origin_offset_y_mm")
+            col.prop(props, "rotation_offset_deg")
+        else:
+            col.prop(props, "pitch_mm")
+            col.label(text="(Pitch used for outer-ring neighbor tests)", icon="INFO")
+            col.prop(props, "rotation_offset_deg")
+
+        col.separator()
+        col.label(text="Standoff + Base")
+        col.prop(props, "base_extension_mm")
+        col.prop(props, "base_thickness_mm")
+        col.prop(props, "base_width_mm")
+        col.prop(props, "base_height_mm")
+        if props.auto_sync_to_board:
+            col.label(text="Objects move with standoff / base", icon="INFO")
 
         col.separator()
         col.label(text="Hook")
         col.prop(props, "stem_width_mm")
         col.prop(props, "stem_height_mm")
+        col.prop(props, "stem_round_segments")
         col.prop(props, "board_thickness_mm")
         col.prop(props, "through_clearance_mm")
         col.prop(props, "lip_depth_mm")

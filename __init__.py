@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from . import props
 from . import ui
-from .operators import clear_pegs, place_pegs
+from .operators import clear_pegs, export_stl, markers, mass_place, place_pegs
 from .peg_systems import register_systems, unregister_systems
 
 
@@ -16,6 +16,9 @@ MODULES = (
     props,
     place_pegs,
     clear_pegs,
+    mass_place,
+    markers,
+    export_stl,
     ui,
 )
 

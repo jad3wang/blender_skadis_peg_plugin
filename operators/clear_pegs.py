@@ -76,29 +76,33 @@ class SKADIS_OT_boolean_union(bpy.types.Operator):
             self.report({"ERROR"}, "No generated pegs found for this object")
             return {"CANCELLED"}
 
-        # Apply each peg as a BOOLEAN UNION modifier, then apply modifiers.
-        for i, peg in enumerate(pegs):
-            # Pegs must be visible / in a scene collection for boolean targets.
-            mod = host.modifiers.new(name=f"SkadisBool_{i:03d}", type="BOOLEAN")
-            mod.operation = "UNION"
-            mod.solver = "EXACT"
-            mod.object = peg
+        from ..geom.mesh_util import temporary_disable_modifiers
 
-        # Select host and apply modifiers in order.
-        view_layer = context.view_layer
-        for ob in view_layer.objects:
-            ob.select_set(False)
-        host.select_set(True)
-        view_layer.objects.active = host
+        # Keep Subsurf/etc off while booleaning — evaluating them with EXACT
+        # bools on dense hosts is a common crash path.
+        with temporary_disable_modifiers([host]):
+            for i, peg in enumerate(pegs):
+                # Pegs must be visible / in a scene collection for boolean targets.
+                mod = host.modifiers.new(name=f"SkadisBool_{i:03d}", type="BOOLEAN")
+                mod.operation = "UNION"
+                mod.solver = "EXACT"
+                mod.object = peg
 
-        for mod in list(host.modifiers):
-            if not mod.name.startswith("SkadisBool_"):
-                continue
-            try:
-                bpy.ops.object.modifier_apply(modifier=mod.name)
-            except RuntimeError as exc:
-                self.report({"ERROR"}, f"Boolean apply failed: {exc}")
-                return {"CANCELLED"}
+            # Select host and apply modifiers in order.
+            view_layer = context.view_layer
+            for ob in view_layer.objects:
+                ob.select_set(False)
+            host.select_set(True)
+            view_layer.objects.active = host
+
+            for mod in list(host.modifiers):
+                if not mod.name.startswith("SkadisBool_"):
+                    continue
+                try:
+                    bpy.ops.object.modifier_apply(modifier=mod.name)
+                except RuntimeError as exc:
+                    self.report({"ERROR"}, f"Boolean apply failed: {exc}")
+                    return {"CANCELLED"}
 
         # Remove peg objects after successful union.
         for peg in pegs:
